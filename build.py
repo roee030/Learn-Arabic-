@@ -1,7 +1,7 @@
 """Turn a lesson markdown file into player data.
 
 Usage: python build.py ../lessons/2026-12-20.md [timings.json] [--review]
-timings.json (optional): {"<videoId>": [start_seconds_of_line_1, line_2, ...]}
+timings (optional, default player/timings/<date>.json): {"<videoId>": [start_seconds_of_line_1, line_2, ...]}
 Without timings, line start times are estimated from text length.
 """
 import json, re, sys, os
@@ -50,8 +50,9 @@ def main():
     args = [a for a in sys.argv[1:] if a != '--review']
     review = '--review' in sys.argv
     src = args[0]
-    timings = json.load(open(args[1], encoding='utf-8')) if len(args) > 1 else {}
     date = os.path.basename(src)[:-3]  # e.g. 2026-12-20 or 2026-12-05-extra
+    tpath = args[1] if len(args) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'timings', date + '.json')
+    timings = json.load(open(tpath, encoding='utf-8')) if os.path.exists(tpath) else {}
     videos = parse(open(src, encoding='utf-8').read())
     for v in videos:
         ts = timings.get(v['id'])

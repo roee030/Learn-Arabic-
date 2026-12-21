@@ -7,5 +7,5 @@
 python3 build.py path/to/lessons/2026-12-21.md [timings.json] [--review]
 ```
 - הקובץ `homework/<date>-homework.md` ו-`homework/<date>-answers.md` שליד השיעור נכנסים אוטומטית.
-- `timings.json`: `{"<videoId>": [זמן התחלה בשניות לכל שורה, ...]}`. בלי זה הזמנים משוערים לפי אורך הטקסט.
+- `timings/<date>.json` (נטען אוטומטית): `{"<videoId>": [זמן התחלה בשניות לכל שורה, ...]}`. בלי זה הזמנים משוערים לפי אורך הטקסט.
 - `--review`: מצרף את הסיכום השבועי (`homework/review/`), בשבת.
