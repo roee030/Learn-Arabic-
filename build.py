@@ -83,4 +83,5 @@ def main():
     json.dump(idx, open(idx_path, 'w', encoding='utf-8'))
     print(out, sorted(k for k in data if k not in ('date', 'videos')), [(v['id'], len(v['lines']), v['timing']) for v in videos])
 
-main()
+if __name__ == "__main__":
+    main()

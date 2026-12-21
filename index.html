@@ -34,7 +34,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 .he{font-size:17px;color:var(--ink)}
 .note{font-size:13.5px;color:var(--mute)}
 #cap .tr{font-size:22px}
-#bar{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;padding:8px 10px 0}
+#bar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:8px 10px 0}
 .chip{flex:none;min-height:40px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13.5px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sp{flex:1}
@@ -68,12 +68,12 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
     <button class="chip" id="bNote" aria-pressed="true">הערות</button>
     <button class="chip" id="bAr" aria-pressed="false" hidden>ערבית</button>
     <button class="chip" id="bNone" aria-pressed="false">ללא</button>
+    <button class="chip" id="bFollow" aria-pressed="true">מעקב</button>
     <span class="sp"></span>
     <button class="sm" id="prev" aria-label="שורה קודמת">→</button>
     <button class="sm" id="loop" aria-pressed="false" aria-label="חזרה על השורה">⟲</button>
     <button class="sm" id="next" aria-label="שורה הבאה">←</button>
   </div>
-  <div id="cap"></div>
 </div>
   <div id="sync" hidden>
     <span>תזמון משוער. הכתוביות</span>
@@ -96,6 +96,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('arPlayer.' + k, JSON.stringify(v)); } catch {} }
 };
 const show = store.get('show', { tr: true, he: true, note: true, ar: false, none: false });
+let follow = store.get('follow', true);
 let lesson = null, vi = 0, lines = [], cur = -1, player = null, ready = false, loop = false, userScroll = 0;
 
 function fmt(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
@@ -131,10 +132,9 @@ function setCur(i, scroll = true) {
   const old = $('list').children[cur]; if (old) old.classList.remove('on');
   cur = i;
   const li = $('list').children[i];
-  $('cap').innerHTML = i >= 0 ? lineHTML(lines[i]) : '';
   if (li) {
     li.classList.add('on');
-    if (scroll && Date.now() - userScroll > 4000 && !show.none) {
+    if (scroll && follow && Date.now() - userScroll > 3000 && !show.none) {
       const top = li.getBoundingClientRect().top - $('stage').getBoundingClientRect().bottom - 12;
       window.scrollBy({ top, behavior: 'smooth' });
     }
@@ -193,7 +193,6 @@ function loadVideo(i) {
   $('sync').hidden = v.timing !== 'estimated';
   $('bAr').hidden = !lines.some(l => l.ar);
   showOffset(); renderList(); setCur(-1);
-  $('cap').innerHTML = '';
   history.replaceState(null, '', '#l' + lesson.date + '-v' + (i + 1));
   if (player && ready) player.cueVideoById(v.id);
   else if (!player && window.YT && YT.Player) makePlayer();
@@ -241,6 +240,9 @@ $('bHe').onclick = () => toggle('he');
 $('bNote').onclick = () => toggle('note');
 $('bAr').onclick = () => toggle('ar');
 $('bNone').onclick = () => toggle('none');
+const showFollow = () => $('bFollow').setAttribute('aria-pressed', follow);
+showFollow();
+$('bFollow').onclick = () => { follow = !follow; store.set('follow', follow); showFollow(); if (follow && cur >= 0) { userScroll = 0; const c = cur; cur = -1; setCur(c); } };
 $('prev').onclick = () => seekLine(Math.max(0, cur - 1));
 $('next').onclick = () => seekLine(cur + 1);
 $('loop').onclick = () => { loop = !loop; $('loop').setAttribute('aria-pressed', loop); $('loop').style.background = loop ? 'var(--acc)' : ''; $('loop').style.color = loop ? '#fff' : ''; };
