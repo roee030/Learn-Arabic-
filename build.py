@@ -1,0 +1,85 @@
+"""Turn a lesson markdown file into player data.
+
+Usage: python build.py ../lessons/2026-12-20.md [timings.json] [--review]
+timings.json (optional): {"<videoId>": [start_seconds_of_line_1, line_2, ...]}
+Without timings, line start times are estimated from text length.
+"""
+import json, re, sys, os
+
+def parse(md):
+    videos, cur = [], None
+    lines = md.split('\n')
+    i = 0
+    while i < len(lines):
+        l = lines[i]
+        if l.strip() == '---' and cur:
+            break
+        m = re.match(r'^## \d+\.\s*(.*?)\s*\((\d+):(\d\d)\)\s*$', l)
+        if m:
+            cur = {'title': m.group(1), 'duration': int(m.group(2)) * 60 + int(m.group(3)), 'lines': [], 'about': ''}
+            videos.append(cur)
+        elif cur is not None:
+            u = re.search(r'(?:v=|youtu\.be/|shorts/)([\w-]{11})', l)
+            if u and 'id' not in cur:
+                cur['id'] = u.group(1)
+            elif l.startswith('**') and l.rstrip().endswith('**'):
+                tr = l.strip()[2:-2].strip()
+                he = lines[i + 1].strip() if i + 1 < len(lines) else ''
+                note = ''
+                nm = re.search(r'(\s*\([^()]*\))+\s*$', he)
+                if nm and nm.start() > 0:
+                    note = he[nm.start():].strip()
+                    he = he[:nm.start()].strip()
+                cur['lines'].append({'tr': tr, 'he': he, 'note': note})
+                i += 1
+            elif l.strip() and not cur['lines'] and 'id' in cur and not cur['about']:
+                cur['about'] = l.strip()
+        i += 1
+    return [v for v in videos if 'id' in v and v['lines']]
+
+def estimate(v):
+    w = [max(len(x['tr']), 8) for x in v['lines']]
+    start, end = 0.5, max(v['duration'] - 1.5, 5)
+    t, tot = start, sum(w)
+    for x, k in zip(v['lines'], w):
+        x['t'] = round(t, 2)
+        t += (end - start) * k / tot
+    v['timing'] = 'estimated'
+
+def main():
+    args = [a for a in sys.argv[1:] if a != '--review']
+    review = '--review' in sys.argv
+    src = args[0]
+    timings = json.load(open(args[1], encoding='utf-8')) if len(args) > 1 else {}
+    date = os.path.basename(src)[:-3]  # e.g. 2026-12-20 or 2026-12-05-extra
+    videos = parse(open(src, encoding='utf-8').read())
+    for v in videos:
+        ts = timings.get(v['id'])
+        if ts and len(ts) == len(v['lines']):
+            for x, t in zip(v['lines'], ts):
+                x['t'] = t
+            v['timing'] = 'exact'
+        else:
+            estimate(v)
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = {'date': date, 'videos': videos}
+    hw_dir = os.path.join(os.path.dirname(os.path.abspath(src)), 'homework')
+    for key, name in (('homework', date + '-homework.md'), ('answers', date + '-answers.md')):
+        f = os.path.join(hw_dir, name)
+        if os.path.exists(f):
+            data[key] = open(f, encoding='utf-8').read()
+    # --review: attach this week's review (story + answers), used on Saturdays
+    if review:
+        for key, name in (('review', 'review-story.md'), ('reviewAnswers', 'review-answers.md')):
+            f = os.path.join(hw_dir, 'review', name)
+            if os.path.exists(f):
+                data[key] = open(f, encoding='utf-8').read()
+    out = os.path.join(here, 'data', date + '.json')
+    json.dump(data, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    idx_path = os.path.join(here, 'data', 'lessons.json')
+    idx = json.load(open(idx_path, encoding='utf-8')) if os.path.exists(idx_path) else []
+    idx = sorted(set(idx) | {date}, reverse=True)
+    json.dump(idx, open(idx_path, 'w', encoding='utf-8'))
+    print(out, sorted(k for k in data if k not in ('date', 'videos')), [(v['id'], len(v['lines']), v['timing']) for v in videos])
+
+main()

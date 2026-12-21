@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>נגן ערבית מדוברת</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wght@400;600;800&family=Noto+Naskh+Arabic:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ee,#141210);--card:light-dark(#fff,#1f1c19);--ink:light-dark(#1b1815,#f2ede6);--mute:light-dark(#6d655c,#a59b8f);--line:light-dark(#e4ddd3,#34302b);--acc:#c8342a;--acc2:light-dark(#fbe7e4,#3a1d1a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Hebrew",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;max-width:900px;margin:auto}
+h1{font-size:20px;margin:0;font-weight:800;flex:1}
+select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#views{display:flex;gap:0;max-width:900px;margin:0 auto 10px;padding:0 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
+#views button{flex:none;min-height:44px;padding:0 14px;border:0;background:none;font-size:15px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
+#views button[aria-current=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#doc{max-width:760px;margin:0 auto 60px;padding:0 16px}
+#doc h1{font-size:26px;line-height:1.2;margin:8px 0 14px}#doc h2{font-size:20px;margin:28px 0 10px}#doc strong{font-size:18px;font-weight:600}#doc p{margin:0 0 14px}#doc ol li,#doc ul li{cursor:auto;padding:4px 0;border:0;margin:0}#doc ol{list-style:decimal;padding-inline-start:24px;margin:0 0 14px}#doc li:hover{background:none}
+.docview #tabs,.docview #stage,.docview #sync,.docview #about,.docview #list{display:none!important}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;max-width:900px;margin:auto;scrollbar-width:none}
+#tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabs button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#stage{position:sticky;top:0;z-index:2;background:var(--bg);max-width:900px;margin:auto;padding:0 0 8px}
+#vid{aspect-ratio:16/9;background:#000;width:100%}
+#vid iframe,#vid>div{width:100%;height:100%;border:0;display:block}
+#cap{margin:8px 14px 0;padding:12px 14px;background:var(--card);border-radius:14px;border:1px solid var(--line);min-height:64px}
+#cap:empty{display:none}
+.ar{font-family:"Noto Naskh Arabic",serif;font-size:21px;line-height:1.7}
+.tr{font-size:20px;font-weight:600;line-height:1.75}
+.he{font-size:17px;color:var(--ink)}
+.note{font-size:13.5px;color:var(--mute)}
+#cap .tr{font-size:22px}
+#bar{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;padding:8px 10px 0}
+.chip{flex:none;min-height:40px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13.5px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sp{flex:1}
+.sm{flex:none;min-width:36px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px;padding:0 8px}
+#sync{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);max-width:900px;margin:4px auto 0;padding:0 14px}
+#sync[hidden]{display:none}
+#about{max-width:900px;margin:6px auto 0;padding:0 14px;color:var(--mute);font-size:14px}
+ol{list-style:none;margin:10px auto 40px;padding:0 14px;max-width:900px}
+li{padding:10px 12px;border-radius:12px;cursor:pointer;border-inline-start:4px solid transparent;margin-bottom:4px}
+li:hover{background:var(--card)}
+li.on{background:var(--acc2);border-inline-start-color:var(--acc)}
+li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.hideTr .tr,.hideHe .he,.hideHe .note,.hideNote .note,.hideAr .ar{display:none}
+.none #cap,.none ol{display:none}
+#empty{max-width:900px;margin:30px auto;padding:0 14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ערבית מדוברת</h1>
+  <select id="lesson" aria-label="שיעור"></select>
+</header>
+<nav id="views" aria-label="חלקי השיעור"></nav>
+<nav id="tabs" aria-label="סרטונים"></nav>
+<div id="stage">
+  <div id="vid"><div id="yt"></div></div>
+  <div id="bar">
+    <button class="chip" id="bTr" aria-pressed="true">תעתיק</button>
+    <button class="chip" id="bHe" aria-pressed="true">תרגום</button>
+    <button class="chip" id="bNote" aria-pressed="true">הערות</button>
+    <button class="chip" id="bAr" aria-pressed="false" hidden>ערבית</button>
+    <button class="chip" id="bNone" aria-pressed="false">ללא</button>
+    <span class="sp"></span>
+    <button class="sm" id="prev" aria-label="שורה קודמת">→</button>
+    <button class="sm" id="loop" aria-pressed="false" aria-label="חזרה על השורה">⟲</button>
+    <button class="sm" id="next" aria-label="שורה הבאה">←</button>
+  </div>
+  <div id="cap"></div>
+</div>
+  <div id="sync" hidden>
+    <span>תזמון משוער. הכתוביות</span>
+    <button class="sm" id="earlier">מוקדם יותר</button>
+    <button class="sm" id="later">מאוחר יותר</button>
+    <span id="off"></span>
+  </div>
+<p id="about"></p>
+<ol id="list"></ol>
+<article id="doc" hidden></article>
+<p id="empty" hidden>לא נמצאו שיעורים.</p>
+
+<script src="marked.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('arPlayer.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('arPlayer.' + k, JSON.stringify(v)); } catch {} }
+};
+const show = store.get('show', { tr: true, he: true, note: true, ar: false, none: false });
+let lesson = null, vi = 0, lines = [], cur = -1, player = null, ready = false, loop = false, userScroll = 0;
+
+function fmt(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+function offset() { return lesson ? store.get('off.' + lesson.videos[vi].id, 0) : 0; }
+function start(i) { return Math.max(0, lines[i].t + offset()); }
+
+function applyShow() {
+  const b = document.body.classList;
+  b.toggle('hideTr', !show.tr); b.toggle('hideHe', !show.he); b.toggle('hideNote', !show.note);
+  b.toggle('hideAr', !show.ar); b.toggle('none', show.none);
+  for (const [k, id] of [['tr','bTr'],['he','bHe'],['note','bNote'],['ar','bAr'],['none','bNone']]) $(id).setAttribute('aria-pressed', !!show[k]);
+  store.set('show', show);
+}
+function toggle(k) {
+  if (k === 'none') { show.none = !show.none; }
+  else { show[k] = !show[k]; show.none = !(show.tr || show.he || show.ar); }
+  if (!show.none && !(show.tr || show.he || show.ar)) { show.tr = true; show.he = true; }
+  applyShow();
+}
+
+function lineHTML(l) {
+  return (l.ar ? `<div class="ar" dir="rtl">${esc(l.ar)}</div>` : '') +
+    `<div class="tr">${esc(l.tr)}</div><div class="he">${esc(l.he)}</div>` +
+    (l.note ? `<div class="note">${esc(l.note)}</div>` : '');
+}
+
+function renderList() {
+  $('list').innerHTML = lines.map((l, i) => `<li data-i="${i}"><span class="t">${fmt(start(i))}</span>${lineHTML(l)}</li>`).join('');
+}
+
+function setCur(i, scroll = true) {
+  if (i === cur) return;
+  const old = $('list').children[cur]; if (old) old.classList.remove('on');
+  cur = i;
+  const li = $('list').children[i];
+  $('cap').innerHTML = i >= 0 ? lineHTML(lines[i]) : '';
+  if (li) {
+    li.classList.add('on');
+    if (scroll && Date.now() - userScroll > 4000 && !show.none) {
+      const top = li.getBoundingClientRect().top - $('stage').getBoundingClientRect().bottom - 12;
+      window.scrollBy({ top, behavior: 'smooth' });
+    }
+  }
+}
+
+function seekLine(i) {
+  if (!ready || i < 0 || i >= lines.length) return;
+  player.seekTo(start(i), true);
+  player.playVideo();
+  setCur(i);
+}
+
+function tick() {
+  if (!ready || !lines.length) return;
+  const t = player.getCurrentTime();
+  if (loop && cur >= 0 && cur < lines.length - 1 && t >= start(cur + 1) - 0.1) { player.seekTo(start(cur), true); return; }
+  let i = -1;
+  for (let k = 0; k < lines.length; k++) if (start(k) <= t + 0.05) i = k; else break;
+  setCur(i);
+}
+
+function showOffset() {
+  const o = offset();
+  $('off').textContent = o ? (o > 0 ? '+' : '') + o.toFixed(1) + ' שנ׳' : '';
+}
+function nudge(d) {
+  const id = lesson.videos[vi].id;
+  store.set('off.' + id, Math.round((offset() + d) * 10) / 10);
+  showOffset(); renderList(); const c = cur; cur = -1; setCur(c, false);
+}
+
+const VIEWS = [['v', 'סרטונים'], ['homework', 'שיעורי בית'], ['answers', 'פתרון'], ['review', 'סיכום שבועי'], ['reviewAnswers', 'פתרון הסיכום']];
+let view = 'v';
+function renderViews() {
+  $('views').innerHTML = VIEWS.filter(([k]) => k === 'v' || lesson[k])
+    .map(([k, t]) => `<button data-k="${k}" aria-current="${k === view}">${t}</button>`).join('');
+}
+function setView(k) {
+  if (k !== 'v' && !lesson[k]) k = 'v';
+  view = k; renderViews();
+  document.body.classList.toggle('docview', k !== 'v');
+  $('doc').hidden = k === 'v';
+  if (k === 'v') { loadVideo(vi); return; }
+  if (ready) player.pauseVideo();
+  $('doc').innerHTML = window.marked ? marked.parse(lesson[k]) : '<pre style="white-space:pre-wrap">' + esc(lesson[k]) + '</pre>';
+  history.replaceState(null, '', '#l' + lesson.date + '-' + k);
+  scrollTo(0, 0);
+}
+function loadVideo(i) {
+  vi = i;
+  const v = lesson.videos[i];
+  lines = v.lines; cur = -1;
+  [...$('tabs').children].forEach((b, k) => b.setAttribute('aria-current', k === i));
+  $('about').textContent = v.about || '';
+  $('sync').hidden = v.timing !== 'estimated';
+  $('bAr').hidden = !lines.some(l => l.ar);
+  showOffset(); renderList(); setCur(-1);
+  $('cap').innerHTML = '';
+  history.replaceState(null, '', '#l' + lesson.date + '-v' + (i + 1));
+  if (player && ready) player.cueVideoById(v.id);
+  else if (!player && window.YT && YT.Player) makePlayer();
+}
+
+function makePlayer() {
+  if (player || !lesson) return;
+  player = new YT.Player('yt', {
+    videoId: lesson.videos[vi].id,
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0 },
+    events: { onReady: () => { ready = true; } }
+  });
+}
+window.onYouTubeIframeAPIReady = makePlayer;
+
+async function loadLesson(date, vIndex = 0, k = 'v') {
+  const r = await fetch('data/' + date + '.json');
+  lesson = await r.json();
+  vi = Math.min(vIndex, lesson.videos.length - 1);
+  $('lesson').value = date;
+  $('tabs').innerHTML = lesson.videos.map((v, k) => `<button title="${esc(v.title)}">${k + 1}. ${esc(v.title)}</button>`).join('');
+  setView(k);
+}
+
+async function boot() {
+  applyShow();
+  let dates = [];
+  try { dates = await (await fetch('data/lessons.json')).json(); } catch {}
+  if (!dates.length) { $('empty').hidden = false; return; }
+  const label = d => { const [y, mo, da, ...x] = d.split('-'); return `${da}.${mo}.${y}` + (x.length ? ' (' + (x.join(' ') === 'extra' ? 'תוספת' : x.join(' ')) + ')' : ''); };
+  $('lesson').innerHTML = dates.map(d => `<option value="${esc(d)}">${esc(label(d))}</option>`).join('');
+  const m = location.hash.match(/^#l(\d{4}-\d\d-\d\d(?:-[a-z]+)?)-(?:v(\d+)|([a-zA-Z]+))$/);
+  const ok = m && dates.includes(m[1]);
+  await loadLesson(ok ? m[1] : dates[0], ok && m[2] ? +m[2] - 1 : 0, ok && m[3] ? m[3] : 'v');
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+  setInterval(tick, 200);
+}
+
+$('lesson').onchange = e => loadLesson(e.target.value);
+$('views').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.k); };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) loadVideo([...$('tabs').children].indexOf(b)); };
+$('list').onclick = e => { const li = e.target.closest('li'); if (li) { userScroll = 0; seekLine(+li.dataset.i); } };
+$('bTr').onclick = () => toggle('tr');
+$('bHe').onclick = () => toggle('he');
+$('bNote').onclick = () => toggle('note');
+$('bAr').onclick = () => toggle('ar');
+$('bNone').onclick = () => toggle('none');
+$('prev').onclick = () => seekLine(Math.max(0, cur - 1));
+$('next').onclick = () => seekLine(cur + 1);
+$('loop').onclick = () => { loop = !loop; $('loop').setAttribute('aria-pressed', loop); $('loop').style.background = loop ? 'var(--acc)' : ''; $('loop').style.color = loop ? '#fff' : ''; };
+$('earlier').onclick = () => nudge(-0.5);
+$('later').onclick = () => nudge(0.5);
+for (const ev of ['wheel', 'touchmove']) addEventListener(ev, () => { userScroll = Date.now(); }, { passive: true });
+boot();
+}
+</script>
+</body>
+</html>
