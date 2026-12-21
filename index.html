@@ -18,6 +18,28 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 #views{display:flex;gap:0;max-width:900px;margin:0 auto 10px;padding:0 14px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line)}
 #views button{flex:none;min-height:44px;padding:0 14px;border:0;background:none;font-size:15px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
 #views button[aria-current=true]{color:var(--ink);border-bottom-color:var(--acc)}
+#cards{max-width:640px;margin:0 auto 60px;padding:0 14px}
+.crow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;padding:0 12px;border:0;background:var(--card);font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-height:300px;display:flex;flex-direction:column;gap:14px}
+#cMeta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+#cQ{font-size:30px;font-weight:700;line-height:1.5;text-align:center;padding:14px 0}
+#cQ small,#cA small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+#cA{text-align:center;border-top:1px solid var(--line);padding-top:12px}
+#cA .w{font-size:26px;font-weight:700;color:var(--acc)}
+#cA .ex{margin-top:10px;font-size:17px}#cA .exHe{font-size:15px;color:var(--mute)}
+.big{min-height:56px;border-radius:14px;border:1px solid var(--line);background:var(--bg);font-size:18px;font-weight:600;margin-top:auto}
+#judge{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+#judge[hidden]{display:none}
+#yes{background:#1f8a4c;color:#fff;border-color:#1f8a4c;font-size:26px}
+#no{background:var(--acc);color:#fff;border-color:var(--acc);font-size:26px}
+.dots{letter-spacing:2px;color:var(--acc)}
+#cStats{color:var(--mute);font-size:14px;text-align:center}
+#cList li{cursor:auto;display:flex;justify-content:space-between;gap:10px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:15px}
+#cList li:hover{background:none}
+.cardsview #tabs,.cardsview #stage,.cardsview #sync,.cardsview #about,.cardsview #list,.cardsview #doc{display:none!important}
 #doc{max-width:760px;margin:0 auto 60px;padding:0 16px}
 #doc h1{font-size:26px;line-height:1.2;margin:8px 0 14px}#doc h2{font-size:20px;margin:28px 0 10px}#doc strong{font-size:18px;font-weight:600}#doc p{margin:0 0 14px}#doc ol li,#doc ul li{cursor:auto;padding:4px 0;border:0;margin:0}#doc ol{list-style:decimal;padding-inline-start:24px;margin:0 0 14px}#doc li:hover{background:none}
 .docview #tabs,.docview #stage,.docview #sync,.docview #about,.docview #list{display:none!important}
@@ -84,6 +106,32 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 <p id="about"></p>
 <ol id="list"></ol>
 <article id="doc" hidden></article>
+<section id="cards" hidden>
+  <div class="crow">
+    <div class="seg" role="group" aria-label="כיוון">
+      <button id="dHe" aria-pressed="true">מעברית לערבית</button>
+      <button id="dAr" aria-pressed="false">מערבית לעברית</button>
+    </div>
+    <select id="scope" aria-label="אילו מילים">
+      <option value="all">כל המילים</option>
+      <option value="lesson">מהשיעור שנבחר</option>
+      <option value="weak">מילים חלשות</option>
+      <option value="new">מילים שעוד לא תרגלתי</option>
+    </select>
+  </div>
+  <div id="card">
+    <div id="cMeta"></div>
+    <div id="cQ"></div>
+    <div id="cA" hidden></div>
+    <button id="reveal" class="big">הצג תשובה</button>
+    <div id="judge" hidden>
+      <button id="no" class="big" aria-label="לא ידעתי">✗</button>
+      <button id="yes" class="big" aria-label="ידעתי">✓</button>
+    </div>
+  </div>
+  <p id="cStats"></p>
+  <details id="cListBox"><summary>כל המילים והציונים</summary><ol id="cList"></ol></details>
+</section>
 <p id="empty" hidden>לא נמצאו שיעורים.</p>
 
 <script src="marked.min.js"></script>
@@ -167,18 +215,21 @@ function nudge(d) {
   showOffset(); renderList(); const c = cur; cur = -1; setCur(c, false);
 }
 
-const VIEWS = [['v', 'סרטונים'], ['homework', 'שיעורי בית'], ['answers', 'פתרון'], ['review', 'סיכום שבועי'], ['reviewAnswers', 'פתרון הסיכום']];
+const VIEWS = [['v', 'סרטונים'], ['homework', 'שיעורי בית'], ['answers', 'פתרון'], ['review', 'סיכום שבועי'], ['reviewAnswers', 'פתרון הסיכום'], ['cards', 'כרטיסיות']];
 let view = 'v';
 function renderViews() {
-  $('views').innerHTML = VIEWS.filter(([k]) => k === 'v' || lesson[k])
+  $('views').innerHTML = VIEWS.filter(([k]) => k === 'v' || k === 'cards' || lesson[k])
     .map(([k, t]) => `<button data-k="${k}" aria-current="${k === view}">${t}</button>`).join('');
 }
 function setView(k) {
-  if (k !== 'v' && !lesson[k]) k = 'v';
+  if (k !== 'v' && k !== 'cards' && !lesson[k]) k = 'v';
   view = k; renderViews();
-  document.body.classList.toggle('docview', k !== 'v');
-  $('doc').hidden = k === 'v';
+  document.body.classList.toggle('docview', k !== 'v' && k !== 'cards');
+  document.body.classList.toggle('cardsview', k === 'cards');
+  $('doc').hidden = k === 'v' || k === 'cards';
+  $('cards').hidden = k !== 'cards';
   if (k === 'v') { loadVideo(vi); return; }
+  if (k === 'cards') { if (ready) player.pauseVideo(); history.replaceState(null, '', '#cards'); startCards(); return; }
   if (ready) player.pauseVideo();
   $('doc').innerHTML = window.marked ? marked.parse(lesson[k]) : '<pre style="white-space:pre-wrap">' + esc(lesson[k]) + '</pre>';
   history.replaceState(null, '', '#l' + lesson.date + '-' + k);
@@ -226,12 +277,86 @@ async function boot() {
   $('lesson').innerHTML = dates.map(d => `<option value="${esc(d)}">${esc(label(d))}</option>`).join('');
   const m = location.hash.match(/^#l(\d{4}-\d\d-\d\d(?:-[a-z]+)?)-(?:v(\d+)|([a-zA-Z]+))$/);
   const ok = m && dates.includes(m[1]);
+  if (location.hash === '#cards') { await loadLesson(dates[0], 0, 'cards'); }
+  else
   await loadLesson(ok ? m[1] : dates[0], ok && m[2] ? +m[2] - 1 : 0, ok && m[3] ? m[3] : 'v');
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
   setInterval(tick, 200);
 }
 
-$('lesson').onchange = e => loadLesson(e.target.value);
+$('lesson').onchange = e => loadLesson(e.target.value, 0, view === 'cards' ? 'cards' : 'v');
+
+// ---- flashcards ----
+let words = null, card = null, recent = [], sess = { ok: 0, bad: 0 };
+const cs = store.get('cards', {});
+let dir = store.get('cardDir', 'he');
+const rec = w => (cs[w.id] ||= {})[dir] ||= { box: 0, ok: 0, bad: 0 };
+const dots = b => '●'.repeat(b) + '○'.repeat(5 - b);
+const split = t => { const m = String(t).match(/^(.*?)\s*(\(.*\))?$/); return [m[1], m[2] || '']; };
+function pool() {
+  const sc = $('scope').value;
+  return words.filter(w => {
+    const r = cs[w.id]?.[dir];
+    if (sc === 'lesson') return w.date === lesson.date.slice(0, 10);
+    if (sc === 'weak') return r && r.box <= 1;
+    if (sc === 'new') return !r;
+    return true;
+  });
+}
+function pick() {
+  const p = pool().filter(w => !recent.includes(w.id));
+  const all = p.length ? p : pool();
+  if (!all.length) return null;
+  const wt = all.map(w => { const r = cs[w.id]?.[dir]; return r ? (6 - r.box) ** 2 : 12; });
+  let x = Math.random() * wt.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < all.length; i++) if ((x -= wt[i]) <= 0) return all[i];
+  return all[all.length - 1];
+}
+function showCard() {
+  card = pick();
+  $('cA').hidden = true; $('judge').hidden = true; $('reveal').hidden = !card;
+  if (!card) { $('cQ').innerHTML = '<small>אין מילים בקבוצה הזאת</small>'; $('cMeta').innerHTML = ''; renderStats(); return; }
+  const r = cs[card.id]?.[dir];
+  $('cMeta').innerHTML = `<span>${esc(card.date.split('-').reverse().join('.'))}</span><span class="dots" title="ציון">${dots(r ? r.box : 0)}</span>`;
+  const [he, heNote] = split(card.he);
+  $('cQ').innerHTML = dir === 'he' ? `${esc(he)}<small>${esc(heNote)}</small>` : esc(card.tr);
+  $('cA').innerHTML = (dir === 'he' ? `<div class="w">${esc(card.tr)}</div>` : `<div class="w">${esc(he)}</div><small>${esc(heNote)}</small>`) +
+    (card.ex ? `<div class="ex">${esc(card.ex)}</div><div class="exHe">${esc(card.exHe)}</div>` : '');
+  renderStats();
+}
+function judge(ok) {
+  const r = rec(card);
+  if (ok) { r.ok++; r.box = Math.min(5, r.box + 1); sess.ok++; } else { r.bad++; r.box = 0; sess.bad++; }
+  r.last = Date.now();
+  store.set('cards', cs);
+  recent = [card.id, ...recent].slice(0, Math.min(5, Math.floor(pool().length / 2)));
+  showCard();
+}
+function renderStats() {
+  const p = pool(), known = words.filter(w => (cs[w.id]?.[dir]?.box || 0) >= 4).length;
+  $('cStats').textContent = `בסבב הזה: ${sess.ok} ✓ · ${sess.bad} ✗. יודע היטב ${known} מתוך ${words.length} מילים (בכיוון הזה). בקבוצה שנבחרה: ${p.length}.`;
+  if ($('cListBox').open) renderList2();
+}
+function renderList2() {
+  const rows = words.map(w => [w, cs[w.id]?.[dir]]).sort((a, b) => (a[1]?.box ?? -1) - (b[1]?.box ?? -1));
+  $('cList').innerHTML = rows.map(([w, r]) => `<li><span>${esc(w.tr)} · ${esc(split(w.he)[0])}</span><span class="dots">${r ? dots(r.box) + ` <small>${r.ok}✓ ${r.bad}✗</small>` : '<small>חדשה</small>'}</span></li>`).join('');
+}
+async function startCards() {
+  if (!words) { try { words = await (await fetch('data/words.json')).json(); } catch { words = []; } }
+  setDir(dir);
+}
+function setDir(d) {
+  dir = d; store.set('cardDir', d); recent = [];
+  $('dHe').setAttribute('aria-pressed', d === 'he'); $('dAr').setAttribute('aria-pressed', d === 'ar');
+  showCard();
+}
+$('dHe').onclick = () => setDir('he');
+$('dAr').onclick = () => setDir('ar');
+$('scope').onchange = () => { recent = []; showCard(); };
+$('reveal').onclick = () => { $('cA').hidden = false; $('judge').hidden = false; $('reveal').hidden = true; };
+$('yes').onclick = () => judge(true);
+$('no').onclick = () => judge(false);
+$('cListBox').ontoggle = () => { if ($('cListBox').open) renderList2(); };
 $('views').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.k); };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) loadVideo([...$('tabs').children].indexOf(b)); };
 $('list').onclick = e => { const li = e.target.closest('li'); if (li) { userScroll = 0; seekLine(+li.dataset.i); } };

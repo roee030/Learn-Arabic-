@@ -81,7 +81,43 @@ def main():
     idx = json.load(open(idx_path, encoding='utf-8')) if os.path.exists(idx_path) else []
     idx = sorted(set(idx) | {date}, reverse=True)
     json.dump(idx, open(idx_path, 'w', encoding='utf-8'))
+    print('words', build_words(hw_dir, os.path.join(here, 'data', 'words.json')))
     print(out, sorted(k for k in data if k not in ('date', 'videos')), [(v['id'], len(v['lines']), v['timing']) for v in videos])
+
+def build_words(hw_dir, out_path):
+    """Collect the new-words lists from every homework file into one list for the flashcards."""
+    import glob, hashlib
+    seen, words = set(), []
+    for f in sorted(glob.glob(os.path.join(hw_dir, '*-homework.md'))):
+        date = os.path.basename(f)[:10]
+        md = open(f, encoding='utf-8').read()
+        m = re.search(r'^## מילים חדשות.*$', md, re.M)
+        if not m:
+            continue
+        sec = md[m.end():]
+        nxt = re.search(r'^## ', sec, re.M)
+        sec = sec[:nxt.start()] if nxt else sec
+        for block in re.split(r'\n\s*\n', sec):
+            ls = [l.strip() for l in block.strip().split('\n') if l.strip()]
+            if not ls or not ls[0].startswith('**'):
+                continue
+            bold = lambda l: l.startswith('**') and l.endswith('**')
+            w = {'tr': ls[0].strip('*').strip(), 'he': '', 'ex': '', 'exHe': '', 'date': date}
+            rest = ls[1:]
+            if rest and not bold(rest[0]):
+                w['he'] = rest.pop(0)
+            if rest and bold(rest[0]):
+                w['ex'] = rest.pop(0).strip('*').strip()
+            if rest and not bold(rest[0]):
+                w['exHe'] = rest.pop(0)
+            key = re.sub(r'[\u0591-\u05C7]', '', w['tr'])
+            if not w['he'] or key in seen:
+                continue
+            seen.add(key)
+            w['id'] = hashlib.md5(key.encode()).hexdigest()[:10]
+            words.append(w)
+    json.dump(words, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    return len(words)
 
 if __name__ == "__main__":
     main()
