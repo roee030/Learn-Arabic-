@@ -26,6 +26,8 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 #card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;min-height:300px;display:flex;flex-direction:column;gap:14px}
 #cMeta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
 #cQ{font-size:30px;font-weight:700;line-height:1.5;text-align:center;padding:14px 0}
+#cQ .qex{font-size:19px;font-weight:500;margin-top:12px;line-height:1.6}
+#cA.ok{border-top:3px solid #1f8a4c}#cA.bad{border-top:3px solid var(--acc)}
 #cQ small,#cA small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
 #cA{text-align:center;border-top:1px solid var(--line);padding-top:12px}
 #cA .w{font-size:26px;font-weight:700;color:var(--acc)}
@@ -122,13 +124,14 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
       <option value="lesson">מהשיעור שנבחר</option>
       <option value="weak">מילים חלשות</option>
       <option value="new">מילים שעוד לא תרגלתי</option>
+      <option value="sent">משפטים</option>
     </select>
   </div>
   <div id="card">
     <div id="cMeta"></div>
     <div id="cQ"></div>
     <div id="cA" hidden></div>
-    <button id="reveal" class="big">הצג תשובה</button>
+    <button id="reveal" class="big" hidden>הבא ←</button>
     <div id="judge" hidden>
       <button id="no" class="big" aria-label="לא ידעתי">✗</button>
       <button id="yes" class="big" aria-label="ידעתי">✓</button>
@@ -309,6 +312,7 @@ function pool() {
     if (sc === 'lesson') return w.date === lesson.date.slice(0, 10);
     if (sc === 'weak') return r && r.box <= 1;
     if (sc === 'new') return !r;
+    if (sc === 'sent') return w.type === 'sentence';
     return true;
   });
 }
@@ -323,14 +327,19 @@ function pick() {
 }
 function showCard() {
   card = pick();
-  $('cA').hidden = true; $('judge').hidden = true; $('reveal').hidden = !card;
+  $('cA').hidden = true; $('reveal').hidden = true; $('judge').hidden = !card;
   if (!card) { $('cQ').innerHTML = '<small>אין מילים בקבוצה הזאת</small>'; $('cMeta').innerHTML = ''; renderStats(); return; }
   const r = cs[card.id]?.[dir];
-  $('cMeta').innerHTML = `<span>${esc(card.date.split('-').reverse().join('.'))}</span><span class="dots" title="ציון">${dots(r ? r.box : 0)}</span>`;
+  const kind = card.type === 'sentence' ? 'משפט' : 'מילה';
+  $('cMeta').innerHTML = `<span>${kind} · ${esc(card.date.split('-').reverse().join('.'))}</span><span class="dots" title="ציון">${dots(r ? r.box : 0)}</span>`;
   const [he, heNote] = split(card.he);
-  $('cQ').innerHTML = dir === 'he' ? `${esc(he)}<small>${esc(heNote)}</small>` : esc(card.tr);
+  // question side: the word and its example sentence, both in the asked language
+  $('cQ').innerHTML = dir === 'he'
+    ? `${esc(he)}<small>${esc(heNote)}</small>` + (card.exHe ? `<div class="qex">${esc(card.exHe)}</div>` : '')
+    : esc(card.tr) + (card.ex ? `<div class="qex">${esc(card.ex)}</div>` : '');
+  // answer side, shown after V / X
   $('cA').innerHTML = (dir === 'he' ? `<div class="w">${esc(card.tr)}</div>` : `<div class="w">${esc(he)}</div><small>${esc(heNote)}</small>`) +
-    (card.ex ? `<div class="ex">${esc(card.ex)}</div><div class="exHe">${esc(card.exHe)}</div>` : '');
+    (dir === 'he' ? (card.ex ? `<div class="ex">${esc(card.ex)}</div>` : '') : (card.exHe ? `<div class="ex">${esc(card.exHe)}</div>` : ''));
   renderStats();
 }
 function judge(ok) {
@@ -339,7 +348,11 @@ function judge(ok) {
   r.last = Date.now();
   store.set('cards', cs);
   recent = [card.id, ...recent].slice(0, Math.min(5, Math.floor(pool().length / 2)));
-  showCard();
+  $('cA').className = ok ? 'ok' : 'bad';
+  $('cA').hidden = false; $('judge').hidden = true; $('reveal').hidden = false;
+  $('cMeta').lastElementChild.textContent = dots(r.box);
+  renderStats();
+  $('reveal').focus();
 }
 function renderStats() {
   const p = pool(), known = words.filter(w => (cs[w.id]?.[dir]?.box || 0) >= 4).length;
@@ -362,7 +375,7 @@ function setDir(d) {
 $('dHe').onclick = () => setDir('he');
 $('dAr').onclick = () => setDir('ar');
 $('scope').onchange = () => { recent = []; showCard(); };
-$('reveal').onclick = () => { $('cA').hidden = false; $('judge').hidden = false; $('reveal').hidden = true; };
+$('reveal').onclick = () => showCard();
 $('yes').onclick = () => judge(true);
 $('no').onclick = () => judge(false);
 $('cListBox').ontoggle = () => { if ($('cListBox').open) renderList2(); };

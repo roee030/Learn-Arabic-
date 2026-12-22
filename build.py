@@ -102,7 +102,7 @@ def build_words(hw_dir, out_path):
             if not ls or not ls[0].startswith('**'):
                 continue
             bold = lambda l: l.startswith('**') and l.endswith('**')
-            w = {'tr': ls[0].strip('*').strip(), 'he': '', 'ex': '', 'exHe': '', 'date': date}
+            w = {'tr': ls[0].strip('*').strip(), 'he': '', 'ex': '', 'exHe': '', 'date': date, 'type': 'word'}
             rest = ls[1:]
             if rest and not bold(rest[0]):
                 w['he'] = rest.pop(0)
@@ -116,6 +116,18 @@ def build_words(hw_dir, out_path):
             seen.add(key)
             w['id'] = hashlib.md5(key.encode()).hexdigest()[:10]
             words.append(w)
+    # cards added from homework feedback: lessons/progress/extra-cards.json
+    extra = os.path.join(os.path.dirname(hw_dir), 'progress', 'extra-cards.json')
+    if os.path.exists(extra):
+        for c in json.load(open(extra, encoding='utf-8')):
+            tr, he = (c.get('ar') or '').strip(), (c.get('he') or '').strip()
+            key = re.sub(r'[\u0591-\u05C7]', '', tr)
+            if not tr or not he or key in seen:
+                continue
+            seen.add(key)
+            words.append({'tr': tr, 'he': he, 'ex': c.get('example_ar', ''), 'exHe': c.get('example_he', ''),
+                          'date': c.get('date', ''), 'type': c.get('type', 'word'),
+                          'id': hashlib.md5(key.encode()).hexdigest()[:10]})
     json.dump(words, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     return len(words)
 
