@@ -42,11 +42,15 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 .cardsview #tabs,.cardsview #stage,.cardsview #sync,.cardsview #about,.cardsview #list,.cardsview #doc{display:none!important}
 #doc{max-width:760px;margin:0 auto 60px;padding:0 16px}
 #doc h1{font-size:26px;line-height:1.2;margin:8px 0 14px}#doc h2{font-size:20px;margin:28px 0 10px}#doc strong{font-size:18px;font-weight:600}#doc p{margin:0 0 14px}#doc ol li,#doc ul li{cursor:auto;padding:4px 0;border:0;margin:0}#doc ol{list-style:decimal;padding-inline-start:24px;margin:0 0 14px}#doc li:hover{background:none}
-.docview #tabs,.docview #stage,.docview #sync,.docview #about,.docview #list{display:none!important}
-#tabs{display:flex;gap:6px;overflow-x:auto;padding:0 14px 8px;max-width:900px;margin:auto;scrollbar-width:none}
-#tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nextv{max-width:900px;margin:0 auto 50px;padding:0 14px}#nextv button{width:100%;min-height:56px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:16px;font-weight:600;padding:8px 14px}
+.none #nextv{margin-top:12px}
+.docview #nextv,.cardsview #nextv,.docview #tabrow,.cardsview #tabrow,.docview #tabs,.docview #stage,.docview #sync,.docview #about,.docview #list{display:none!important}
+#tabrow{display:flex;align-items:center;gap:4px;max-width:900px;margin:auto;padding:0 6px 8px}
+#tabrow>button{flex:none;width:36px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:18px}
+#tabs{display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:thin;flex:1;padding-bottom:2px}
+#tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;max-width:75vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tabs button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-#stage{position:sticky;top:0;z-index:2;background:var(--bg);max-width:900px;margin:auto;padding:0 0 8px}
+#stage{position:sticky;top:0;z-index:2;background:var(--bg);max-width:900px;margin:auto;padding:0 0 6px;border-bottom:1px solid var(--line)}
 #vid{aspect-ratio:16/9;background:#000;width:100%}
 #vid iframe,#vid>div{width:100%;height:100%;border:0;display:block}
 #cap{margin:8px 14px 0;padding:12px 14px;background:var(--card);border-radius:14px;border:1px solid var(--line);min-height:64px}
@@ -61,10 +65,10 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sp{flex:1}
 .sm{flex:none;min-width:36px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:14px;padding:0 8px}
-#sync{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);max-width:900px;margin:4px auto 0;padding:0 14px}
+#sync{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mute);max-width:900px;margin:0 auto 8px;padding:0 14px}
 #sync[hidden]{display:none}
-#about{max-width:900px;margin:6px auto 0;padding:0 14px;color:var(--mute);font-size:14px}
-ol{list-style:none;margin:10px auto 40px;padding:0 14px;max-width:900px}
+#about{max-width:900px;margin:0 auto 8px;padding:0 14px;color:var(--mute);font-size:14px}
+ol{list-style:none;margin:6px auto 12px;padding:0 14px;max-width:900px}
 li{padding:10px 12px;border-radius:12px;cursor:pointer;border-inline-start:4px solid transparent;margin-bottom:4px}
 li:hover{background:var(--card)}
 li.on{background:var(--acc2);border-inline-start-color:var(--acc)}
@@ -81,7 +85,14 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
   <select id="lesson" aria-label="שיעור"></select>
 </header>
 <nav id="views" aria-label="חלקי השיעור"></nav>
-<nav id="tabs" aria-label="סרטונים"></nav>
+<div id="tabrow"><button id="tR" aria-label="גלול ימינה">›</button><nav id="tabs" aria-label="סרטונים"></nav><button id="tL" aria-label="גלול שמאלה">‹</button></div>
+  <div id="sync" hidden>
+    <span>תזמון משוער. הכתוביות</span>
+    <button class="sm" id="earlier">מוקדם יותר</button>
+    <button class="sm" id="later">מאוחר יותר</button>
+    <span id="off"></span>
+  </div>
+<p id="about"></p>
 <div id="stage">
   <div id="vid"><div id="yt"></div></div>
   <div id="bar">
@@ -97,14 +108,8 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
     <button class="sm" id="next" aria-label="שורה הבאה">←</button>
   </div>
 </div>
-  <div id="sync" hidden>
-    <span>תזמון משוער. הכתוביות</span>
-    <button class="sm" id="earlier">מוקדם יותר</button>
-    <button class="sm" id="later">מאוחר יותר</button>
-    <span id="off"></span>
-  </div>
-<p id="about"></p>
 <ol id="list"></ol>
+<div id="nextv"></div>
 <article id="doc" hidden></article>
 <section id="cards" hidden>
   <div class="crow">
@@ -240,7 +245,11 @@ function loadVideo(i) {
   const v = lesson.videos[i];
   lines = v.lines; cur = -1;
   [...$('tabs').children].forEach((b, k) => b.setAttribute('aria-current', k === i));
+  $('tabs').children[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('about').textContent = v.about || '';
+  const n = lesson.videos[i + 1];
+  $('nextv').innerHTML = n ? `<button data-go="v">לסרטון הבא: ${i + 2}. ${esc(n.title)} ←</button>`
+    : lesson.homework ? '<button data-go="homework">לשיעורי הבית ←</button>' : '';
   $('sync').hidden = v.timing !== 'estimated';
   $('bAr').hidden = !lines.some(l => l.ar);
   showOffset(); renderList(); setCur(-1);
@@ -357,6 +366,14 @@ $('reveal').onclick = () => { $('cA').hidden = false; $('judge').hidden = false;
 $('yes').onclick = () => judge(true);
 $('no').onclick = () => judge(false);
 $('cListBox').ontoggle = () => { if ($('cListBox').open) renderList2(); };
+$('nextv').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go === 'v') { userScroll = 0; loadVideo(vi + 1); } else setView('homework');
+  scrollTo(0, 0);
+};
+$('tR').onclick = () => $('tabs').scrollBy({ left: 220 });
+$('tL').onclick = () => $('tabs').scrollBy({ left: -220 });
+$('tabs').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('tabs').scrollBy({ left: -e.deltaY }); e.preventDefault(); } }, { passive: false });
 $('views').onclick = e => { const b = e.target.closest('button'); if (b) setView(b.dataset.k); };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) loadVideo([...$('tabs').children].indexOf(b)); };
 $('list').onclick = e => { const li = e.target.closest('li'); if (li) { userScroll = 0; seekLine(+li.dataset.i); } };
