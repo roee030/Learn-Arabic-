@@ -19,6 +19,10 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 #views button{flex:none;min-height:44px;padding:0 14px;border:0;background:none;font-size:15px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
 #views button[aria-current=true]{color:var(--ink);border-bottom-color:var(--acc)}
 #cards{max-width:640px;margin:0 auto 60px;padding:0 14px}
+#moved h2{font-size:22px;margin:6px 0 8px}
+#goCards{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--acc);color:#fff;font-size:18px;font-weight:600;text-decoration:none;margin:12px 0}
+#cpScores{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+#cpBox{width:100%;min-height:80px;margin-top:8px;font-size:13px}
 .crow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .seg button{min-height:44px;padding:0 12px;border:0;background:var(--card);font-size:14px}
@@ -114,7 +118,15 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 <div id="nextv"></div>
 <article id="doc" hidden></article>
 <section id="cards" hidden>
-  <div class="crow">
+  <div id="moved">
+    <h2>הכרטיסיות עברו לדף חדש</h2>
+    <p>שם הציונים נשמרים ברשת: הם זהים בטלפון ובמחשב, ו-Claude רואה אותם ובונה לפיהם את הסיפורים ואת שיעורי הבית.</p>
+    <a id="goCards" href="https://claude.ai/artifact/GquYAavU6DHU3oyo8viecS">לכרטיסיות ←</a>
+    <p id="mvHas"></p>
+    <button id="cpScores" hidden>העתק ציונים</button> <span id="cpMsg"></span>
+    <textarea id="cpBox" readonly hidden aria-label="הציונים להעתקה"></textarea>
+  </div>
+  <div class="crow" hidden>
     <div class="seg" role="group" aria-label="כיוון">
       <button id="dHe" aria-pressed="true">מעברית לערבית</button>
       <button id="dAr" aria-pressed="false">מערבית לעברית</button>
@@ -127,7 +139,7 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
       <option value="sent">משפטים</option>
     </select>
   </div>
-  <div id="card">
+  <div id="card" hidden>
     <div id="cMeta"></div>
     <div id="cQ"></div>
     <div id="cA" hidden></div>
@@ -137,8 +149,8 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
       <button id="yes" class="big" aria-label="ידעתי">✓</button>
     </div>
   </div>
-  <p id="cStats"></p>
-  <details id="cListBox"><summary>כל המילים והציונים</summary><ol id="cList"></ol></details>
+  <p id="cStats" hidden></p>
+  <details id="cListBox" hidden><summary>כל המילים והציונים</summary><ol id="cList"></ol></details>
 </section>
 <p id="empty" hidden>לא נמצאו שיעורים.</p>
 
@@ -364,6 +376,16 @@ function renderList2() {
   $('cList').innerHTML = rows.map(([w, r]) => `<li><span>${esc(w.tr)} · ${esc(split(w.he)[0])}</span><span class="dots">${r ? dots(r.box) + ` <small>${r.ok}✓ ${r.bad}✗</small>` : '<small>חדשה</small>'}</span></li>`).join('');
 }
 async function startCards() {
+  const raw = JSON.stringify(cs), n = Object.keys(cs).length;
+  if (n) {
+    $('mvHas').textContent = `יש לך כאן ציונים ל-${n} מילים. כדי להעביר אותם: לחץ "העתק ציונים", ובדף החדש פתח את "העברת ציונים מהאתר הישן", הדבק ולחץ ייבוא.`;
+    $('cpScores').hidden = false;
+    $('cpScores').onclick = async () => {
+      try { await navigator.clipboard.writeText(raw); $('cpMsg').textContent = 'הועתק.'; }
+      catch { $('cpBox').hidden = false; $('cpBox').value = raw; $('cpBox').select(); $('cpMsg').textContent = 'סמן את הטקסט למטה והעתק אותו.'; }
+    };
+  }
+  return;
   if (!words) { try { words = await (await fetch('data/words.json')).json(); } catch { words = []; } }
   setDir(dir);
 }
