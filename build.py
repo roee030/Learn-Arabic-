@@ -72,7 +72,9 @@ def main():
     # --review: attach this week's review (story + answers), used on Saturdays
     if review:
         for key, name in (('review', 'review-story.md'), ('reviewAnswers', 'review-answers.md')):
-            f = os.path.join(hw_dir, 'review', name)
+            f = os.path.join(hw_dir, 'review', date + '-' + name)
+            if not os.path.exists(f):
+                f = os.path.join(hw_dir, 'review', name)
             if os.path.exists(f):
                 data[key] = open(f, encoding='utf-8').read()
     out = os.path.join(here, 'data', date + '.json')
