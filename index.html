@@ -130,9 +130,6 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
     <h2>הכרטיסיות עברו לדף חדש</h2>
     <p>שם הציונים נשמרים ברשת: הם זהים בטלפון ובמחשב, ו-Claude רואה אותם ובונה לפיהם את הסיפורים ואת שיעורי הבית.</p>
     <a id="goCards" href="https://claude.ai/artifact/GquYAavU6DHU3oyo8viecS">לכרטיסיות ←</a>
-    <p id="mvHas"></p>
-    <button id="cpScores" hidden>העתק ציונים</button> <span id="cpMsg"></span>
-    <textarea id="cpBox" readonly hidden aria-label="הציונים להעתקה"></textarea>
   </div>
   <div class="crow" hidden>
     <div class="seg" role="group" aria-label="כיוון">
@@ -383,15 +380,6 @@ function renderList2() {
   $('cList').innerHTML = rows.map(([w, r]) => `<li><span>${esc(w.tr)} · ${esc(split(w.he)[0])}</span><span class="dots">${r ? dots(r.box) + ` <small>${r.ok}✓ ${r.bad}✗</small>` : '<small>חדשה</small>'}</span></li>`).join('');
 }
 async function startCards() {
-  const raw = JSON.stringify(cs), n = Object.keys(cs).length;
-  if (n) {
-    $('mvHas').textContent = `יש לך כאן ציונים ל-${n} מילים. כדי להעביר אותם: לחץ "העתק ציונים", ובדף החדש פתח את "העברת ציונים מהאתר הישן", הדבק ולחץ ייבוא.`;
-    $('cpScores').hidden = false;
-    $('cpScores').onclick = async () => {
-      try { await navigator.clipboard.writeText(raw); $('cpMsg').textContent = 'הועתק.'; }
-      catch { $('cpBox').hidden = false; $('cpBox').value = raw; $('cpBox').select(); $('cpMsg').textContent = 'סמן את הטקסט למטה והעתק אותו.'; }
-    };
-  }
   return;
   if (!words) { try { words = await (await fetch('data/words.json')).json(); } catch { words = []; } }
   setDir(dir);
