@@ -20,7 +20,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 #views button[aria-current=true]{color:var(--ink);border-bottom-color:var(--acc)}
 #cards{max-width:640px;margin:0 auto 60px;padding:0 14px}
 #moved h2{font-size:22px;margin:6px 0 8px}
-#goCards{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--acc);color:#fff;font-size:18px;font-weight:600;text-decoration:none;margin:12px 0}
+#goCards,#goHw{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:var(--acc);color:#fff;font-size:18px;font-weight:600;text-decoration:none;margin:12px 0}
 #mvHas{font-size:14px;color:var(--mute)}
 #cpScores{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
 #cpBox{width:100%;min-height:80px;margin-top:8px;font-size:13px}
@@ -256,6 +256,8 @@ function setView(k) {
   if (k === 'cards') { if (ready) player.pauseVideo(); history.replaceState(null, '', '#cards'); startCards(); return; }
   if (ready) player.pauseVideo();
   $('doc').innerHTML = window.marked ? marked.parse(lesson[k]) : '<pre style="white-space:pre-wrap">' + esc(lesson[k]) + '</pre>';
+  const page = { homework: ['', 'לענות על שיעורי הבית ←'], review: ['-review', 'לענות על הסיכום השבועי ←'] }[k];
+  if (page) $('doc').insertAdjacentHTML('afterbegin', `<a id="goHw" href="https://claude.ai/artifact/1ymauYBAyPER7S97LM4Vea#h${esc(lesson.date + page[0])}">${page[1]}</a>`);
   history.replaceState(null, '', '#l' + lesson.date + '-' + k);
   scrollTo(0, 0);
 }
