@@ -86,6 +86,17 @@ def main():
     print('words', build_words(hw_dir, os.path.join(here, 'data', 'words.json')))
     print(out, sorted(k for k in data if k not in ('date', 'videos')), [(v['id'], len(v['lines']), v['timing']) for v in videos])
 
+def tidy(t):
+    """One spelling style on all cards: bet/kaf always dotted, geresh after the vowel mark. Skips Hebrew in parentheses."""
+    def fix(p):
+        if not re.search('[\u05b0-\u05c7]', p):
+            return p  # plain Hebrew
+        p = p.replace('\u05bc\u05bc', '\u05bc\u0651')
+        p = re.sub(r"([\u05d0-\u05ea])'([\u05b0-\u05bc\u05c1\u05c2\u05c7]+)", r"\1\2'", p)
+        return re.sub(r"([\u05d1\u05db])(?![\u05b0-\u05bb\u05c7]*\u05bc)", "\\1\u05bc", p)
+    return ''.join(x if x.startswith('(') else ''.join(map(fix, re.split(r'(\s+)', x)))
+                   for x in re.split(r'(\([^)]*\))', t))
+
 def build_words(hw_dir, out_path):
     """Collect the new-words lists from every homework file into one list for the flashcards."""
     import glob, hashlib
@@ -130,6 +141,17 @@ def build_words(hw_dir, out_path):
             words.append({'tr': tr, 'he': he, 'ex': c.get('example_ar', ''), 'exHe': c.get('example_he', ''),
                           'date': c.get('date', ''), 'type': c.get('type', 'word'),
                           'id': hashlib.md5(key.encode()).hexdigest()[:10]})
+    # corrections to existing cards: lessons/progress/card-fixes.json, {id: {tr/he/ex/exHe}}.
+    # Applied after the ids are computed, so fixing a card's letters never resets its score.
+    fixes = os.path.join(os.path.dirname(hw_dir), 'progress', 'card-fixes.json')
+    if os.path.exists(fixes):
+        fx = json.load(open(fixes, encoding='utf-8'))
+        for w in words:
+            w.update({k: v for k, v in fx.get(w['id'], {}).items() if k in ('tr', 'he', 'ex', 'exHe')})
+    for w in words:
+        w['tr'], w['ex'] = tidy(w['tr']), tidy(w['ex'])
+        if w['type'] == 'word' and not (w['ex'] and w['exHe']):
+            print('WARNING: word card without an example sentence:', w['id'], w['tr'])
     json.dump(words, open(out_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     return len(words)
 
