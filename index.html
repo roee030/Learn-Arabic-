@@ -163,7 +163,10 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 <script>
 {
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Arabic vowel marks typed on Hebrew letters show as boxes on some phones: swap them for the Hebrew mark
+const AR2HE = { '\u064B': '\u05B7', '\u064C': '\u05BB', '\u064D': '\u05B4', '\u064E': '\u05B7', '\u064F': '\u05BB', '\u0650': '\u05B4', '\u0651': '\u05BC', '\u0652': '\u05B0' };
+const fixMarks = s => String(s ?? '').replace(/([\u05D0-\u05EA][\u0591-\u05C7\u064B-\u0652]*)/g, m => m.replace(/[\u064B-\u0652]/g, c => AR2HE[c]));
+const esc = s => fixMarks(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('arPlayer.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('arPlayer.' + k, JSON.stringify(v)); } catch {} }
@@ -255,7 +258,7 @@ function setView(k) {
   if (k === 'v') { loadVideo(vi); return; }
   if (k === 'cards') { if (ready) player.pauseVideo(); history.replaceState(null, '', '#cards'); startCards(); return; }
   if (ready) player.pauseVideo();
-  $('doc').innerHTML = window.marked ? marked.parse(lesson[k]) : '<pre style="white-space:pre-wrap">' + esc(lesson[k]) + '</pre>';
+  $('doc').innerHTML = window.marked ? marked.parse(fixMarks(lesson[k])) : '<pre style="white-space:pre-wrap">' + esc(lesson[k]) + '</pre>';
   const page = { homework: ['', 'לענות על שיעורי הבית ←'], review: ['-review', 'לענות על הסיכום השבועי ←'] }[k];
   if (page) $('doc').insertAdjacentHTML('afterbegin', `<a id="goHw" href="https://claude.ai/artifact/1ymauYBAyPER7S97LM4Vea#h${esc(lesson.date + page[0])}">${page[1]}</a>`);
   history.replaceState(null, '', '#l' + lesson.date + '-' + k);
