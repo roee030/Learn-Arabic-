@@ -49,7 +49,10 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 .cardsview #tabs,.cardsview #stage,.cardsview #sync,.cardsview #about,.cardsview #list,.cardsview #doc{display:none!important}
 #doc{max-width:760px;margin:0 auto 60px;padding:0 16px}
 #doc h1{font-size:26px;line-height:1.2;margin:8px 0 14px}#doc h2{font-size:20px;margin:28px 0 10px}#doc strong{font-size:18px;font-weight:600}#doc p{margin:0 0 14px}#doc ol li,#doc ul li{cursor:auto;padding:4px 0;border:0;margin:0}#doc ol{list-style:decimal;padding-inline-start:24px;margin:0 0 14px}#doc li:hover{background:none}
-#nextv{max-width:900px;margin:0 auto 50px;padding:0 14px}#nextv button{width:100%;min-height:56px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:16px;font-weight:600;padding:8px 14px}
+#nextv{max-width:900px;margin:0 auto 50px;padding:0 14px}
+.endb{display:flex;gap:8px;flex-wrap:wrap}.endb>*{flex:1 1 220px;display:flex;align-items:center;justify-content:center;text-align:center;min-height:56px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:16px;font-weight:600;padding:8px 14px;text-decoration:none}.endb .talk{background:var(--ink);color:var(--bg)}
+#endbox{margin:8px 10px 0;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line)}#endbox p{margin:0 0 8px;font-weight:600}
+#views a.talk{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;font-size:15px;font-weight:600;color:var(--acc);text-decoration:none}
 .none #nextv{margin-top:12px}
 .docview #nextv,.cardsview #nextv,.docview #tabrow,.cardsview #tabrow,.docview #tabs,.docview #stage,.docview #sync,.docview #about,.docview #list{display:none!important}
 #tabrow{display:flex;align-items:center;gap:4px;max-width:900px;margin:auto;padding:0 6px 8px}
@@ -120,6 +123,7 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
     <button class="sm" id="loop" aria-pressed="false" aria-label="חזרה על השורה">⟲</button>
     <button class="sm" id="next" aria-label="שורה הבאה">←</button>
   </div>
+  <div id="endbox" hidden><p>הסרטון נגמר. מה עכשיו?</p><div class="endb" id="endbtns"></div></div>
 </div>
 <ol id="list"></ol>
 </div>
@@ -243,10 +247,19 @@ function nudge(d) {
 }
 
 const VIEWS = [['v', 'סרטונים'], ['homework', 'שיעורי בית'], ['answers', 'פתרון'], ['review', 'סיכום שבועי'], ['reviewAnswers', 'פתרון הסיכום'], ['cards', 'כרטיסיות']];
-let view = 'v';
+let view = 'v', talks = [];
+const TALK = 'https://claude.ai/artifact/E8GFgHbbn6A35vzEQ4ANcT';
+const talkUrl = i => talks.includes(lesson.date) ? `${TALK}#t${esc(lesson.date)}-v${i + 1}` : '';
+function endButtons(i) {
+  const n = lesson.videos[i + 1], t = talkUrl(i);
+  return (t ? `<a class="talk" href="${t}">לדבר על הסרטון 🎙</a>` : '') +
+    (n ? `<button data-go="v">לסרטון הבא: ${i + 2}. ${esc(n.title)} ←</button>`
+       : lesson.homework ? '<button data-go="homework">לשיעורי הבית ←</button>' : '');
+}
 function renderViews() {
   $('views').innerHTML = VIEWS.filter(([k]) => k === 'v' || k === 'cards' || lesson[k])
-    .map(([k, t]) => `<button data-k="${k}" aria-current="${k === view}">${t}</button>`).join('');
+    .map(([k, t]) => `<button data-k="${k}" aria-current="${k === view}">${t}</button>`).join('') +
+    (view === 'v' && talkUrl(vi) ? `<a class="talk" href="${talkUrl(vi)}">לדבר על הסרטון 🎙</a>` : '');
 }
 function setView(k) {
   if (k !== 'v' && k !== 'cards' && !lesson[k]) k = 'v';
@@ -271,9 +284,9 @@ function loadVideo(i) {
   [...$('tabs').children].forEach((b, k) => b.setAttribute('aria-current', k === i));
   $('tabs').children[i]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   $('about').textContent = v.about || '';
-  const n = lesson.videos[i + 1];
-  $('nextv').innerHTML = n ? `<button data-go="v">לסרטון הבא: ${i + 2}. ${esc(n.title)} ←</button>`
-    : lesson.homework ? '<button data-go="homework">לשיעורי הבית ←</button>' : '';
+  $('nextv').innerHTML = `<div class="endb">${endButtons(i)}</div>`;
+  $('endbtns').innerHTML = endButtons(i); $('endbox').hidden = true;
+  if (view === 'v') renderViews();
   $('sync').hidden = v.timing !== 'estimated';
   $('bAr').hidden = !lines.some(l => l.ar);
   showOffset(); renderList(); setCur(-1);
@@ -287,7 +300,7 @@ function makePlayer() {
   player = new YT.Player('yt', {
     videoId: lesson.videos[vi].id,
     playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0 },
-    events: { onReady: () => { ready = true; } }
+    events: { onReady: () => { ready = true; }, onStateChange: e => { if (e.data === 0) $('endbox').hidden = false; else if (e.data === 1) $('endbox').hidden = true; } }
   });
 }
 window.onYouTubeIframeAPIReady = makePlayer;
@@ -305,6 +318,7 @@ async function boot() {
   applyShow();
   let dates = [];
   try { dates = await (await fetch('data/lessons.json')).json(); } catch {}
+  try { talks = await (await fetch('data/talks.json')).json(); } catch {}
   if (!dates.length) { $('empty').hidden = false; return; }
   const label = d => { const [y, mo, da, ...x] = d.split('-'); return `${da}.${mo}.${y}` + (x.length ? ' (' + (x.join(' ') === 'extra' ? 'תוספת' : x.join(' ')) + ')' : ''); };
   $('lesson').innerHTML = dates.map(d => `<option value="${esc(d)}">${esc(label(d))}</option>`).join('');
@@ -401,6 +415,7 @@ $('reveal').onclick = () => showCard();
 $('yes').onclick = () => judge(true);
 $('no').onclick = () => judge(false);
 $('cListBox').ontoggle = () => { if ($('cListBox').open) renderList2(); };
+$('endbtns').onclick = e => $('nextv').onclick(e);
 $('nextv').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.go === 'v') { userScroll = 0; loadVideo(vi + 1); } else setView('homework');

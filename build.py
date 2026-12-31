@@ -83,6 +83,10 @@ def main():
     idx = json.load(open(idx_path, encoding='utf-8')) if os.path.exists(idx_path) else []
     idx = sorted(set(idx) | {date}, reverse=True)
     json.dump(idx, open(idx_path, 'w', encoding='utf-8'))
+    # dates that have a speaking-practice page (speaking/talks/<date>.json)
+    tdir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(src))), 'speaking', 'talks')
+    if os.path.isdir(tdir):
+        json.dump(sorted(f[:-5] for f in os.listdir(tdir) if f.endswith('.json')), open(os.path.join(here, 'data', 'talks.json'), 'w'))
     print('words', build_words(hw_dir, os.path.join(here, 'data', 'words.json')))
     print(out, sorted(k for k in data if k not in ('date', 'videos')), [(v['id'], len(v['lines']), v['timing']) for v in videos])
 
