@@ -22,8 +22,10 @@ def parse(md):
             u = re.search(r'(?:v=|youtu\.be/|shorts/)([\w-]{11})', l)
             if u and 'id' not in cur:
                 cur['id'] = u.group(1)
-            elif l.startswith('**') and l.rstrip().endswith('**'):
-                tr = l.strip()[2:-2].strip()
+            elif re.match(r'^([—–-]\s*)?\*\*.+\*\*\s*$', l.strip()):
+                # a spoken line; a speaker dash may sit inside or before the bold
+                m = re.match(r'^([—–-]\s*)?\*\*(.+)\*\*\s*$', l.strip())
+                tr = ('— ' if m.group(1) else '') + m.group(2).strip()
                 he = lines[i + 1].strip() if i + 1 < len(lines) else ''
                 note = ''
                 nm = re.search(r'(\s*\([^()]*\))+\s*$', he)
