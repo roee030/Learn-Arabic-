@@ -118,6 +118,7 @@ li .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
     <button class="chip" id="bAr" aria-pressed="false" hidden>ערבית</button>
     <button class="chip" id="bNone" aria-pressed="false">ללא</button>
     <button class="chip" id="bFollow" aria-pressed="true">מעקב</button>
+    <button class="chip" id="bCC" aria-pressed="true" title="כתוביות של יוטיוב על הסרטון">כתוביות: ערבית</button>
     <span class="sp"></span>
     <button class="sm" id="prev" aria-label="שורה קודמת">→</button>
     <button class="sm" id="loop" aria-pressed="false" aria-label="חזרה על השורה">⟲</button>
@@ -291,16 +292,33 @@ function loadVideo(i) {
   $('bAr').hidden = !lines.some(l => l.ar);
   showOffset(); renderList(); setCur(-1);
   history.replaceState(null, '', '#l' + lesson.date + '-v' + (i + 1));
+  ccDone = false;
   if (player && ready) player.cueVideoById(v.id);
   else if (!player && window.YT && YT.Player) makePlayer();
 }
 
+// YouTube's own captions on the video: Arabic, Hebrew (YouTube's auto-translation of the Arabic track) or off
+const CC = { ar: 'כתוביות: ערבית', he: 'כתוביות: עברית', off: 'כתוביות: כבוי' };
+let cc = store.get('cc', 'ar'), ccDone = false;
+function showCC() { $('bCC').textContent = CC[cc]; $('bCC').setAttribute('aria-pressed', cc !== 'off'); }
+function applyCC() {
+  if (!ready) return;
+  try {
+    if (cc === 'off') { player.unloadModule('captions'); ccDone = true; return; }
+    player.loadModule('captions');
+    const list = player.getOption('captions', 'tracklist') || [];
+    const arT = list.find(t => t.languageCode === 'ar' && t.kind !== 'asr') || list.find(t => String(t.languageCode).startsWith('ar')) || { languageCode: 'ar' };
+    const tr = cc === 'he' ? Object.assign({}, arT, { translationLanguage: { languageCode: 'iw', languageName: 'Hebrew' } }) : arT;
+    player.setOption('captions', 'track', tr);
+    ccDone = list.length > 0;
+  } catch (e) { console.log('cc', e); }
+}
 function makePlayer() {
   if (player || !lesson) return;
   player = new YT.Player('yt', {
     videoId: lesson.videos[vi].id,
-    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: 0 },
-    events: { onReady: () => { ready = true; }, onStateChange: e => { if (e.data === 0) $('endbox').hidden = false; else if (e.data === 1) $('endbox').hidden = true; } }
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, cc_load_policy: cc === 'off' ? 0 : 1, cc_lang_pref: 'ar', hl: 'he' },
+    events: { onReady: () => { ready = true; applyCC(); }, onStateChange: e => { if (e.data === 0) $('endbox').hidden = false; else if (e.data === 1) { $('endbox').hidden = true; if (!ccDone) applyCC(); } } }
   });
 }
 window.onYouTubeIframeAPIReady = makePlayer;
@@ -434,6 +452,8 @@ $('bAr').onclick = () => toggle('ar');
 $('bNone').onclick = () => toggle('none');
 const showFollow = () => $('bFollow').setAttribute('aria-pressed', follow);
 showFollow();
+$('bCC').onclick = () => { cc = { ar: 'he', he: 'off', off: 'ar' }[cc]; store.set('cc', cc); showCC(); ccDone = false; applyCC(); };
+showCC();
 $('bFollow').onclick = () => { follow = !follow; store.set('follow', follow); showFollow(); if (follow && cur >= 0) { userScroll = 0; const c = cur; cur = -1; setCur(c); } };
 $('prev').onclick = () => seekLine(Math.max(0, cur - 1));
 $('next').onclick = () => seekLine(cur + 1);
