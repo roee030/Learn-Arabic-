@@ -22,6 +22,13 @@ def parse(md):
             u = re.search(r'(?:v=|youtu\.be/|shorts/)([\w-]{11})', l)
             if u and 'id' not in cur:
                 cur['id'] = u.group(1)
+            elif re.match(r'^-\s*\d+:\d\d\s*[–-]\s*\d+:\d\d\s*:', l.strip()):
+                # timed walkthrough section: "- 0:24–0:46: what is said there" (Claude's own words)
+                g = re.match(r'^-\s*(\d+):(\d\d)\s*[–-]\s*(\d+):(\d\d)\s*:\s*(.*)$', l.strip())
+                cur.setdefault('guide', []).append({'tr': '▸ %s:%s–%s:%s' % g.group(1, 2, 3, 4), 'he': g.group(5), 'note': '',
+                    't': int(g.group(1)) * 60 + int(g.group(2)), 'guide': True})
+            elif re.match(r'^\*\*[^*]+:\*\*\s*$', l.strip()):
+                pass  # a section header such as "**מה אומרים, לפי הזמן:**"
             elif re.match(r'^([—–-]\s*)?\*\*.+\*\*\s*$', l.strip()):
                 # a spoken line; a speaker dash may sit inside or before the bold
                 m = re.match(r'^([—–-]\s*)?\*\*(.+)\*\*\s*$', l.strip())
@@ -64,6 +71,9 @@ def main():
             v['timing'] = 'exact'
         else:
             estimate(v)
+        g = v.pop('guide', None)
+        if g:  # walkthrough sections go into the list at their start time, before the phrases said there
+            v['lines'] = sorted(g + v['lines'], key=lambda x: (x['t'], not x.get('guide')))
     here = os.path.dirname(os.path.abspath(__file__))
     data = {'date': date, 'videos': videos}
     hw_dir = os.path.join(os.path.dirname(os.path.abspath(src)), 'homework')

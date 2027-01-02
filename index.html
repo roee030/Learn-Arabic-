@@ -67,6 +67,7 @@ select{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:
 #cap:empty{display:none}
 .ar{font-family:"Noto Naskh Arabic",serif;font-size:21px;line-height:1.7}
 .tr{font-size:20px;font-weight:600;line-height:1.75}
+.gt{font-size:13px;color:#8a6d00;font-weight:600}.gd{font-size:16px;line-height:1.6;color:#444;background:#fff8e1;border-radius:8px;padding:6px 10px;margin-top:2px}
 .he{font-size:17px;color:var(--ink)}
 .note{font-size:13.5px;color:var(--mute)}
 #cap .tr{font-size:22px}
@@ -199,6 +200,7 @@ function toggle(k) {
 }
 
 function lineHTML(l) {
+  if (l.guide) return `<div class="gt"><span dir="ltr" style="unicode-bidi:isolate">${esc(l.tr)}</span></div><div class="gd">${esc(l.he)}</div>`;
   return (l.ar ? `<div class="ar" dir="rtl">${esc(l.ar)}</div>` : '') +
     `<div class="tr">${esc(l.tr)}</div><div class="he">${esc(l.he)}</div>` +
     (l.note ? `<div class="note">${esc(l.note)}</div>` : '');
